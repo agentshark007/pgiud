@@ -331,6 +331,10 @@ class Window:
     def mousedownsecondary(self):
         return self._mousedownsecondary
 
+    @property
+    def deltatime(self):
+        return self._deltatime
+
     def keydown(self, key: Key):
         pressed = pygame.key.get_pressed()
         return bool(pressed[key.value])
@@ -354,6 +358,13 @@ class Window:
             return -1, -1
         elif origin == Origin.BOTTOMRIGHT:
             return 1, -1
+
+    def _screen_position(self, origin: Origin):
+        # Return the IUD coordinates that correspond to the given `origin`
+        ox, oy = self._get_origin_position(origin)
+        cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
+        cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
+        return self._pg_to_iud(cx, cy)
 
     def _pg_to_iud(self, x: int, y: int):
         # Convert pygame (top-left origin) to IUD (custom origin)
@@ -555,7 +566,7 @@ class Window:
         # Get pygame position
         px, py = self._iud_to_pg(x, y)
 
-        # Get origin position and invert y position
+        # Get origin position and invert y for anchor calculations
         ox, oy = self._get_origin_position(origin)
         oy *= -1
 
@@ -563,7 +574,7 @@ class Window:
         px -= image.get_width() // 2
         py -= image.get_height() // 2
 
-        # Custom anchor
+        # Custom anchor (ox: -1 left, 0 center, 1 right; oy inverted to match screen space)
         px -= ox * image.get_width() // 2
         py -= oy * image.get_height() // 2
         self._screen.blit(image.surface, (px, py))
