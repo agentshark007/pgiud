@@ -502,7 +502,21 @@ class Window:
         """Draw a line from (ax, ay) to (bx, by) in IUD coordinates."""
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
-        pygame.draw.line(self._screen, color.rgb_tuple(), (ax, ay), (bx, by), width)
+        if color.a == 255:
+            pygame.draw.line(self._screen, color.rgb_tuple(), (ax, ay), (bx, by), width)
+        else:
+            # Draw to a temporary surface so alpha is respected
+            min_x = min(ax, bx) - width
+            min_y = min(ay, by) - width
+            max_x = max(ax, bx) + width
+            max_y = max(ay, by) + width
+            tw = max(1, max_x - min_x)
+            th = max(1, max_y - min_y)
+            temp = pygame.Surface((tw, th), pygame.SRCALPHA)
+            sx1, sy1 = ax - min_x, ay - min_y
+            sx2, sy2 = bx - min_x, by - min_y
+            pygame.draw.line(temp, color.to_tuple(), (sx1, sy1), (sx2, sy2), width)
+            self._screen.blit(temp, (min_x, min_y))
 
     def fill_polygon(self, points: list, color: "Color"):
         """Draw a filled polygon. Points should be a list of (x, y) in IUD coordinates."""
@@ -510,13 +524,20 @@ class Window:
         if color.a == 255:
             pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
         else:
-            # Create a surface for alpha blending
+            # Create a surface for alpha blending. Guard against zero-size.
             min_x = min(p[0] for p in pg_points)
             min_y = min(p[1] for p in pg_points)
             max_x = max(p[0] for p in pg_points)
             max_y = max(p[1] for p in pg_points)
             width = max_x - min_x
             height = max_y - min_y
+            if width <= 0 or height <= 0:
+                # Fallback: draw directly (alpha will be ignored), but avoid crash
+                try:
+                    pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
+                except Exception:
+                    pass
+                return
             temp = pygame.Surface((width, height), pygame.SRCALPHA)
             shifted = [(x - min_x, y - min_y) for x, y in pg_points]
             pygame.draw.polygon(temp, color.to_tuple(), shifted)
@@ -556,8 +577,16 @@ class Window:
         color: "Color",
         origin: Origin = Origin.BOTTOMLEFT,
     ):
-        """Draw text at (x, y) in IUD coordinates. The origin will determine the center position of the text"""
+        """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor."""
         surf = font.font.render(text, True, color.rgb_tuple())
+        # Ensure the surface supports per-pixel alpha so per-surface alpha works
+        try:
+            surf = surf.convert_alpha()
+        except Exception:
+            try:
+                surf = surf.convert()
+            except Exception:
+                pass
 
         # Get pygame position
         px, py = self._iud_to_pg(x, y)
@@ -573,5 +602,13 @@ class Window:
         # Custom anchor
         px -= ox * surf.get_width() // 2
         py -= oy * surf.get_height() // 2
+
+        # Alpha
+        # If color has alpha (<255), set surface alpha (per-surface) so blit respects it.
+        if color.a != 255:
+            try:
+                surf.set_alpha(color.a)
+            except Exception:
+                pass
 
         self._screen.blit(surf, (px, py))
