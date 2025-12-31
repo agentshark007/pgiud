@@ -333,7 +333,7 @@ class Window:
 
     def keydown(self, key: Key):
         pressed = pygame.key.get_pressed()
-        return bool(pressed(key.value))
+        return bool(pressed[key.value])
 
     def _get_origin_position(self, origin: Origin):
         if origin == Origin.CENTER:
