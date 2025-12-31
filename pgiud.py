@@ -401,7 +401,7 @@ class Window:
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    self.on_quit(event)
+                    self.on_quit()
                     self._running = False
 
                 elif event.type == pygame.VIDEORESIZE:
@@ -446,7 +446,7 @@ class Window:
         """Called every frame to draw the window's contents."""
         pass
 
-    def on_quit(self, event):
+    def on_quit(self):
         """Called when the window is closed."""
         pass
 
