@@ -81,5 +81,5 @@ Looking for the full API and examples? See [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## License
 
-See [LISCENCE.md](LISCENCE.md).
+See [LISCENCE.md](LISCENCE.md) (non-commercial).
 

@@ -358,6 +358,9 @@ class Window:
             return -1, -1
         elif origin == Origin.BOTTOMRIGHT:
             return 1, -1
+        else:
+            # Defensive default
+            return 0, 0
 
     def screen_position(self, origin: Origin):
         # Return the IUD coordinates that correspond to the given `origin`

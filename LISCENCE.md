@@ -35,4 +35,4 @@ Copyright © 2025 Andru
 
 ---
 
-liscence created by Andru Cupala on Dec 31st 2025
+License created by Andru Cupala on Dec 31, 2025.
