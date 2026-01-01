@@ -359,12 +359,42 @@ class Window:
         elif origin == Origin.BOTTOMRIGHT:
             return 1, -1
 
-    def _screen_position(self, origin: Origin):
+    def screen_position(self, origin: Origin):
         # Return the IUD coordinates that correspond to the given `origin`
+
+        # Find pygame screen center
+        cx, cy = self._width // 2, self._height // 2
+
+        # Find the pygame position of the given origin
         ox, oy = self._get_origin_position(origin)
-        cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
-        cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
-        return self._pg_to_iud(cx, cy)
+        px = cx + (ox * (self.width // 2))
+        py = cy - (oy * (self.height // 2))
+        # Convert to IUD coordinates and return
+        return self._pg_to_iud(px, py)
+
+    @property
+    def screen_center_x(self):
+        return self.screen_position(Origin.CENTER)[0]
+
+    @property
+    def screen_center_y(self):
+        return self.screen_position(Origin.CENTER)[1]
+
+    @property
+    def screen_top_y(self):
+        return self.screen_position(Origin.TOP)[1]
+
+    @property
+    def screen_bottom_y(self):
+        return self.screen_position(Origin.BOTTOM)[1]
+
+    @property
+    def screen_left_x(self):
+        return self.screen_position(Origin.LEFT)[0]
+
+    @property
+    def screen_right_x(self):
+        return self.screen_position(Origin.RIGHT)[0]
 
     def _pg_to_iud(self, x: int, y: int):
         # Convert pygame (top-left origin) to IUD (custom origin)
@@ -562,7 +592,6 @@ class Window:
         origin: Origin = Origin.BOTTOMLEFT,
     ):
         """Draw an image at (x, y) in IUD coordinates. If center=True, (x, y) is the center."""
-        px, py = self._iud_to_pg(x, y)
         # Get pygame position
         px, py = self._iud_to_pg(x, y)
 
