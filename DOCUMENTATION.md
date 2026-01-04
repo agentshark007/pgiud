@@ -4,6 +4,17 @@ This document contains the detailed API reference, usage tips, and examples for 
 
 ---
 
+## Table of Contents
+
+- [Usage Tips](#usage-tips)
+- [Coordinate System](#coordinate-system)
+- [Quick Examples](#quick-examples)
+- [API Reference](#api-reference)
+- [Example: Drawing & Input](#example-drawing--input)
+
+
+---
+
 ## Usage Tips
 
 - All coordinates and drawing functions use the IUD coordinate system, customizable via the `origin` parameter.
@@ -19,6 +30,41 @@ This document contains the detailed API reference, usage tips, and examples for 
 - The origin is set by the `origin` parameter (default: `Origin.BOTTOMLEFT`).
 - All drawing and mouse coordinates are relative to this origin.
 - Common anchors: `CENTER`, `TOP`, `BOTTOM`, `LEFT`, `RIGHT`, `TOPLEFT`, `TOPRIGHT`, `BOTTOMLEFT`, `BOTTOMRIGHT`.
+
+---
+
+## Quick Examples
+
+Here are a few short, copy-pasteable snippets to get common tasks done quickly.
+
+- Draw and tint an image, centered at (0,0), scaled 1.5x with antialiasing:
+
+```python
+img = Image("sprite.png")
+win.draw_image(
+    img,
+    0,
+    0,
+    origin=Origin.CENTER,
+    filter=Color(255, 0, 0, 128),
+    scalex=1.5,
+    scaley=None,
+    antialiasing=True,
+)
+```
+
+- Draw an image at bottom-left with no tint and non-uniform scaling:
+
+```python
+win.draw_image(img, -100, -50, origin=Origin.BOTTOMLEFT, filter=None, scalex=2.0, scaley=0.5)
+```
+
+- Render semi-transparent text at the top of the screen:
+
+```python
+font = Font(size=28)
+win.draw_text("Score: 123", 0, win.screen_top_y, font, Color(255,255,255,200), origin=Origin.TOP)
+```
 
 ---
 
@@ -92,10 +138,70 @@ Other Methods:
 - `fill_rect(ax, ay, bx, by, color, outline_thickness=0, outline_color=None)` — Filled rectangle
 - `draw_line(ax, ay, bx, by, color, width=1)` — Line
 - `fill_polygon(points, color)` — Filled polygon
-- `draw_image(image: Image, x, y, origin=Origin.BOTTOMLEFT)` — Image
-- `draw_text(text, x, y, font: Font, color: Color, origin=Origin.BOTTOMLEFT)` — Text
+- `draw_image(image: Image, x: int, y: int, origin: Origin = Origin.BOTTOMLEFT, filter: Color = None, scalex: float = 1.0, scaley: float = None, antialiasing: bool = True)` — Draw an image with optional tint and scaling
+- `draw_text(text, x, y, font: Font, color: Color, origin: Origin = Origin.BOTTOMLEFT)` — Text
 - `keydown(key: Key)` — Returns True if the key is pressed
 - `toggle_fullscreen()` — Toggle fullscreen mode
+
+Troubleshooting tips:
+
+- Images appear washed out or colors wrong: ensure your source image has an alpha channel if you expect transparency, and prefer PNG with premultiplied alpha when possible.
+- Scaling looks pixelated: enable `antialiasing=True` and ensure your pygame includes `smoothscale` support.
+- Tinting has no effect: pass a `Color` with non-zero alpha (e.g., `Color(r,g,b,alpha)`); alpha controls blending strength.
+
+---
+
+### draw_image
+
+Draw an `Image` at the given IUD coordinates with optional anchor, color tint, scaling, and antialiasing.
+
+Signature:
+
+```python
+draw_image(
+    image: Image,
+    x: int,
+    y: int,
+    origin: Origin = Origin.BOTTOMLEFT,
+    filter: Color = None,
+    scalex: float = 1.0,
+    scaley: float = None,
+    antialiasing: bool = True,
+)
+```
+
+Parameters:
+
+- `image`: The `Image` instance to draw.
+- `x, y`: IUD coordinates for the image anchor point.
+- `origin`: Anchor point on the image (e.g. `CENTER`, `TOPLEFT`). Defaults to `BOTTOMLEFT`.
+- `filter`: Optional `Color` used to multiply/tint the image. If `None`, no tint is applied.
+- `scalex, scaley`: Optional scaling factors. If `scaley` is `None`, it defaults to `scalex`.
+- `antialiasing`: When `True`, uses `pygame.transform.smoothscale` when available for higher-quality scaling.
+
+Behavior notes:
+
+- The image is first converted to a Pygame surface (already handled by `Image`).
+- If scaling is requested, the library attempts to scale using `smoothscale` when `antialiasing` is enabled; otherwise it falls back to `scale`.
+- If a `filter` is provided, the image is tinted using an RGBA multiply blend.
+- The `origin` parameter controls how the (x, y) coordinates map to the image (e.g. center, corners).
+
+Example:
+
+```python
+img = Image("sprite.png")
+# Draw centered at (0,0), tinted semi-transparent red, scaled by 1.5x
+win.draw_image(
+    img,
+    0,
+    0,
+    origin=Origin.CENTER,
+    filter=Color(255, 0, 0, 128),
+    scalex=1.5,
+    scaley=None,
+    antialiasing=True,
+)
+```
 
 ---
 

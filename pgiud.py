@@ -593,8 +593,18 @@ class Window:
         x: int,
         y: int,
         origin: Origin = Origin.BOTTOMLEFT,
+        filter: "Color" = Color(255, 255, 255, 255),
+        scalex: float = 1.0,
+        scaley: float = 1.0,
+        antialiasing: bool = True,
     ):
-        """Draw an image at (x, y) in IUD coordinates. If center=True, (x, y) is the center."""
+        """Draw an image at (x, y) in IUD coordinates.
+
+        Optional:
+          - filter: a `Color` to tint/multiply the image with (None = no tint)
+          - scalex, scaley: scaling factors (scaley defaults to scalex)
+          - antialiasing: whether to use smooth scaling when available
+        """
         # Get pygame position
         px, py = self._iud_to_pg(x, y)
 
@@ -602,14 +612,47 @@ class Window:
         ox, oy = self._get_origin_position(origin)
         oy *= -1
 
+        # Base surface
+        surf = getattr(image, "surface", None)
+        if surf is None:
+            return
+
+        # Default scaley to scalex when not provided
+        if scaley is None:
+            scaley = scalex
+
+        # Scaling (with optional antialiasing)
+        try:
+            if scalex != 1.0 or scaley != 1.0:
+                new_w = max(1, int(round(image.get_width() * scalex)))
+                new_h = max(1, int(round(image.get_height() * scaley)))
+                if antialiasing and hasattr(pygame.transform, "smoothscale"):
+                    surf = pygame.transform.smoothscale(surf, (new_w, new_h))
+                else:
+                    surf = pygame.transform.scale(surf, (new_w, new_h))
+        except Exception:
+            # Fallback to original surface on any error
+            surf = image.surface
+
+        # Color filter / tint (multiply)
+        if filter is not None:
+            try:
+                surf = surf.copy()
+                tint = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+                tint.fill(filter.to_tuple())
+                surf.blit(tint, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            except Exception:
+                pass
+
         # Anchor center
-        px -= image.get_width() // 2
-        py -= image.get_height() // 2
+        px -= surf.get_width() // 2
+        py -= surf.get_height() // 2
 
         # Custom anchor (ox: -1 left, 0 center, 1 right; oy inverted to match screen space)
-        px -= ox * image.get_width() // 2
-        py -= oy * image.get_height() // 2
-        self._screen.blit(image.surface, (px, py))
+        px -= ox * surf.get_width() // 2
+        py -= oy * surf.get_height() // 2
+
+        self._screen.blit(surf, (px, py))
 
     def draw_text(
         self,
