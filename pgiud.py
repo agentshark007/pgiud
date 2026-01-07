@@ -1,5 +1,6 @@
-import pygame
 from enum import Enum
+
+import pygame
 
 
 class Key(Enum):
@@ -258,14 +259,8 @@ class Resizable(Enum):
 
 
 class Window:
-    def __init__(
-        self,
-        width: int = 800,
-        height: int = 600,
-        title: str = "PGIUD Window",
-        resizable: Resizable = Resizable.NONE,
-        origin: Origin = Origin.BOTTOMLEFT,
-    ):
+    def __init__(self, width: int = 800, height: int = 600, title: str = "PGIUD Window",
+                 resizable: Resizable = Resizable.NONE, origin: Origin = Origin.BOTTOMLEFT, ):
         pygame.init()
         try:
             pygame.mixer.init()
@@ -384,19 +379,19 @@ class Window:
         return self.screen_position(Origin.CENTER)[1]
 
     @property
-    def screen_top_y(self):
+    def screen_top(self):
         return self.screen_position(Origin.TOP)[1]
 
     @property
-    def screen_bottom_y(self):
+    def screen_bottom(self):
         return self.screen_position(Origin.BOTTOM)[1]
 
     @property
-    def screen_left_x(self):
+    def screen_left(self):
         return self.screen_position(Origin.LEFT)[0]
 
     @property
-    def screen_right_x(self):
+    def screen_right(self):
         return self.screen_position(Origin.RIGHT)[0]
 
     def _pg_to_iud(self, x: int, y: int):
@@ -425,11 +420,7 @@ class Window:
         elif self._resizable == Resizable.HEIGHT:
             w = self.width
         elif self._resizable == Resizable.ASPECT:
-            ratio = (
-                self._original_width / self._original_height
-                if self._original_height != 0
-                else 1
-            )
+            ratio = (self._original_width / self._original_height if self._original_height != 0 else 1)
             if w / h > ratio:
                 w = int(h * ratio)
             else:
@@ -502,16 +493,8 @@ class Window:
         """Clear the screen to the given color."""
         self._screen.fill(color.rgb_tuple() if color.a == 255 else color.to_tuple())
 
-    def fill_rect(
-        self,
-        ax: int,
-        ay: int,
-        bx: int,
-        by: int,
-        color: "Color",
-        outline_thickness: int = 0,
-        outline_color: "Color" = None,
-    ):
+    def fill_rect(self, ax: int, ay: int, bx: int, by: int, color: "Color", outline_thickness: int = 0,
+                  outline_color: "Color" = None, ):
         """Draw a filled rectangle from (ax, ay) to (bx, by) in IUD coordinates."""
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
@@ -533,16 +516,10 @@ class Window:
             temp.fill(color.to_tuple())
             self._screen.blit(temp, (x, y))
         if outline_thickness > 0 and outline_color:
-            col = (
-                outline_color.rgb_tuple()
-                if outline_color.a == 255
-                else outline_color.to_tuple()
-            )
+            col = (outline_color.rgb_tuple() if outline_color.a == 255 else outline_color.to_tuple())
             pygame.draw.rect(self._screen, col, rect, outline_thickness)
 
-    def draw_line(
-        self, ax: int, ay: int, bx: int, by: int, color: "Color", width: int = 1
-    ):
+    def draw_line(self, ax: int, ay: int, bx: int, by: int, color: "Color", width: int = 1):
         """Draw a line from (ax, ay) to (bx, by) in IUD coordinates."""
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
@@ -587,17 +564,9 @@ class Window:
             pygame.draw.polygon(temp, color.to_tuple(), shifted)
             self._screen.blit(temp, (min_x, min_y))
 
-    def draw_image(
-        self,
-        image: "Image",
-        x: int,
-        y: int,
-        origin: Origin = Origin.BOTTOMLEFT,
-        filter: "Color" = Color(255, 255, 255, 255),
-        scalex: float = 1.0,
-        scaley: float = 1.0,
-        antialiasing: bool = True,
-    ):
+    def draw_image(self, image: "Image", x: int, y: int, origin: Origin = Origin.BOTTOMLEFT,
+                   filter: "Color" = Color(255, 255, 255, 255), scalex: float = 1.0, scaley: float = 1.0,
+                   antialiasing: bool = True, ):
         """Draw an image at (x, y) in IUD coordinates.
 
         Optional:
@@ -654,15 +623,7 @@ class Window:
 
         self._screen.blit(surf, (px, py))
 
-    def draw_text(
-        self,
-        text: str,
-        x: int,
-        y: int,
-        font: "Font",
-        color: "Color",
-        origin: Origin = Origin.BOTTOMLEFT,
-    ):
+    def draw_text(self, text: str, x: int, y: int, font: "Font", color: "Color", origin: Origin = Origin.BOTTOMLEFT, ):
         """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor."""
         surf = font.font.render(text, True, color.rgb_tuple())
         # Ensure the surface supports per-pixel alpha so per-surface alpha works
