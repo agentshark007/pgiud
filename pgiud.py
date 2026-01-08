@@ -497,6 +497,8 @@ class Window:
     def fill_rect(self, ax: int, ay: int, bx: int, by: int, color: "Color", outline_thickness: int = 0,
                   outline_color: "Color" = None, ):
         """Draw a filled rectangle from (ax, ay) to (bx, by) in IUD coordinates."""
+        outline_thickness = int(outline_thickness)
+
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
         width = bx - ax
