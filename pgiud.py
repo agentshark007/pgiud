@@ -1,5 +1,6 @@
-from enum import Enum
 import math
+from enum import Enum
+
 import pygame
 
 
@@ -651,12 +652,13 @@ class Window:
 
     def draw_image(self, image: "Image", x: int, y: int, origin: Origin = Origin.BOTTOMLEFT,
                    filter: "Color" = Color(255, 255, 255, 255), scalex: float = 1.0, scaley: float = 1.0,
-                   antialiasing: bool = True, ):
+                   rotation: int = 0, antialiasing: bool = True):
         """Draw an image at (x, y) in IUD coordinates.
 
         Optional:
           - filter: a `Color` to tint/multiply the image with (None = no tint)
           - scalex, scaley: scaling factors (scaley defaults to scalex)
+          - rotation: rotation angle in degrees (clockwise)
           - antialiasing: whether to use smooth scaling when available
         """
         # Get pygame position
@@ -687,6 +689,10 @@ class Window:
         except Exception:
             # Fallback to original surface on any error
             surf = image.surface
+
+        # Rotation
+        if rotation != 0:
+            surf = pygame.transform.rotate(surf, -rotation)  # Negative for clockwise rotation
 
         # Color filter / tint (multiply)
         if filter is not None:
