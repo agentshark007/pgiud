@@ -1,61 +1,71 @@
+from __future__ import annotations
+
 import math
 from enum import Enum
+from typing import Tuple
 
 import pygame
 
 
 class V:
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
+    def __init__(self, x: float, y: float):
+        self.x: float = float(x)
+        self.y: float = float(y)
 
-    def __add__(self, other: "V"):
+    def __add__(self, other: V) -> V:
         return V(self.x + other.x, self.y + other.y)
 
-    def __sub__(self, other: "V"):
+    def __sub__(self, other: V) -> V:
         return V(self.x - other.x, self.y - other.y)
 
-    def __mul__(self, scalar):
+    def __mul__(self, scalar: float) -> V:
         return V(self.x * scalar, self.y * scalar)
 
-    def __truediv__(self, scalar):
+    def __truediv__(self, scalar: float) -> V:
+        # Guard division by zero for clarity
+        if scalar == 0:
+            raise ZeroDivisionError("division by zero")
         return V(self.x / scalar, self.y / scalar)
 
-    def __rmul__(self, scalar):
+    def __rmul__(self, scalar: float) -> V:
         return self.__mul__(scalar)
 
-    def length(self):
+    def length(self) -> float:
         return (self.x * self.x + self.y * self.y) ** 0.5
 
-    def normalized(self):
+    def normalized(self) -> V:
         length = self.length()
         if length == 0:
             return V(0, 0)
         return self / length
 
-    def dot_to(self, other: "V"):
+    def dot_to(self, other: V) -> float:
         return self.x * other.x + self.y * other.y
 
     @staticmethod
-    def dot(a: "V", b: "V"):
+    def dot(a: V, b: V) -> float:
         return a.dot_to(b)
 
-    def __eq__(self, other: object):
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, V):
             return False
-        return self.x == other.x and self.y == other.y
+        # Use a tolerant comparison for floats
+        try:
+            return math.isclose(self.x, other.x, rel_tol=1e-9, abs_tol=1e-9) and math.isclose(self.y, other.y, rel_tol=1e-9, abs_tol=1e-9)
+        except Exception:
+            return self.x == other.x and self.y == other.y
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"V({self.x}, {self.y})"
 
-    def distance_to(self, other: "V"):
+    def distance_to(self, other: V) -> float:
         return ((self.x - other.x) ** 2 + (self.y - other.y) ** 2) ** 0.5
 
-    def to_tuple(self):
+    def to_tuple(self) -> Tuple[float, float]:
         return self.x, self.y
 
     @staticmethod
-    def distance(a: "V", b: "V"):
+    def distance(a: V, b: V) -> float:
         return a.distance_to(b)
 
 
@@ -219,10 +229,11 @@ class Color:
 
     def mix(self, other: "Color", factor: float = 0.5):
         factor = max(0.0, min(1.0, factor))
-        r = int(self.r * (1 - factor) + other.r * factor)
-        g = int(self.g * (1 - factor) + other.g * factor)
-        b = int(self.b * (1 - factor) + other.b * factor)
-        a = int(self.a * (1 - factor) + other.a * factor)
+        # Use rounding to avoid bias from truncation
+        r = int(round(self.r * (1 - factor) + other.r * factor))
+        g = int(round(self.g * (1 - factor) + other.g * factor))
+        b = int(round(self.b * (1 - factor) + other.b * factor))
+        a = int(round(self.a * (1 - factor) + other.a * factor))
         return Color(r, g, b, a)
 
 
@@ -398,8 +409,8 @@ class Window:
         # Find pygame screen center
         cx, cy = self._width // 2, self._height // 2
 
-        # Find the pygame position of the given origin
-        ox, oy = origin
+        # Find the pygame position of the given origin (use .value)
+        ox, oy = origin.value
         px = cx + (ox * (self.width // 2))
         py = cy - (oy * (self.height // 2))
         # Convert to IUD coordinates and return
@@ -407,31 +418,31 @@ class Window:
 
     @property
     def screen_center_x(self):
-        return self.screen_position(Origin.CENTER)[0]
+        return self.screen_position(Origin.CENTER).x
 
     @property
     def screen_center_y(self):
-        return self.screen_position(Origin.CENTER)[1]
+        return self.screen_position(Origin.CENTER).y
 
     @property
     def screen_top(self):
-        return self.screen_position(Origin.TOP)[1]
+        return self.screen_position(Origin.TOP).y
 
     @property
     def screen_bottom(self):
-        return self.screen_position(Origin.BOTTOM)[1]
+        return self.screen_position(Origin.BOTTOM).y
 
     @property
     def screen_left(self):
-        return self.screen_position(Origin.LEFT)[0]
+        return self.screen_position(Origin.LEFT).x
 
     @property
     def screen_right(self):
-        return self.screen_position(Origin.RIGHT)[0]
+        return self.screen_position(Origin.RIGHT).x
 
     def _pg_to_iud(self, x: int, y: int):
         # Convert pygame (top-left origin) to IUD (custom origin)
-        ox, oy = self._origin
+        ox, oy = self._origin.value
         cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
         cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
         new_x = x - cx
@@ -440,7 +451,7 @@ class Window:
 
     def _iud_to_pg(self, x: int, y: int):
         # Convert IUD (custom origin) to pygame (top-left origin)
-        ox, oy = self._origin
+        ox, oy = self._origin.value
         cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
         cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
         new_x = x + cx
@@ -597,10 +608,15 @@ class Window:
 
         outline_thickness = int(outline_thickness)
 
-        tl = max(1, min(w, topleft_roundness))
-        tr = max(1, min(w, topright_roundness))
-        bl = max(1, min(w, bottomleft_roundness))
-        br = max(1, min(w, bottomright_roundness))
+        # Ensure steps is at least 1
+        steps = max(1, int(steps))
+
+        # Clamp corner radii to [0, min(w,h)/2]
+        max_radius = min(w, h) / 2 if w > 0 and h > 0 else 0
+        tl = int(max(0, min(max_radius, topleft_roundness)))
+        tr = int(max(0, min(max_radius, topright_roundness)))
+        bl = int(max(0, min(max_radius, bottomleft_roundness)))
+        br = int(max(0, min(max_radius, bottomright_roundness)))
 
         points = []
 
@@ -632,7 +648,7 @@ class Window:
         else:
             points.append((right, top))
 
-        # Bottom-right (fixed)
+        # Bottom-right
         if br > 0:
             cx, cy = right - br, bottom + br
             arc_points = []
@@ -661,11 +677,16 @@ class Window:
         xlist = [p[0] for p in points]
         ylist = [p[1] for p in points]
 
-        # Remove the last item as requested
+        # Remove the last item
         xlist = xlist[:-1]
         ylist = ylist[:-1]
 
-        self.fill_polygon(xlist, ylist, color, outline_thickness, outline_color)
+        points = list(zip(xlist, ylist))
+        if len(points) < 3:
+            # nothing sensible to draw
+            return
+
+        self.fill_polygon(points, color, outline_thickness, outline_color)
 
     def draw_line(self, a: V, b: V, color: "Color", width: int = 1):
         """Draw a line from (ax, ay) to (bx, by) in IUD coordinates."""
@@ -697,13 +718,17 @@ class Window:
             outline_thickness: int = 0,
             outline_color: "Color" = None,
     ):
-        """Draw a filled polygon. Points should be provided as separate x and y coordinate lists."""
-        # Convert points to pygame cordinates
+        """Draw a filled polygon. Points should be an iterable of (x, y) pairs."""
+        # Convert points to pygame coordinates
         pg_points = [self._iud_to_pg(x, y) for x, y in points]
 
         if color.a == 255:
             # Draw the filled polygon directly
-            pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
+            try:
+                pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
+            except Exception:
+                # In case of degenerate polygon, avoid crashing
+                return
         else:
             # Create a surface for alpha blending. Guard against zero-size.
             min_x = min(p[0] for p in pg_points)
@@ -714,23 +739,28 @@ class Window:
             height = max_y - min_y
 
             if width <= 0 or height <= 0:
-                # Fallback: draw directly (alpha will be ignored), but avoid crash
-                try:
-                    pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
-                except Exception:
-                    pass
+                # Degenerate: nothing visible to draw
                 return
 
-            temp = pygame.Surface((width, height), pygame.SRCALPHA)
-            shifted = [(x - min_x, y - min_y) for x, y in pg_points]
-            pygame.draw.polygon(temp, color.to_tuple(), shifted)
-            self._screen.blit(temp, (min_x, min_y))
+            # Ensure integer dimensions at least 1
+            tw = max(1, int(round(width)))
+            th = max(1, int(round(height)))
+            temp = pygame.Surface((tw, th), pygame.SRCALPHA)
+            shifted = [(int(round(x - min_x)), int(round(y - min_y))) for x, y in pg_points]
+            try:
+                pygame.draw.polygon(temp, color.to_tuple(), shifted)
+                self._screen.blit(temp, (min_x, min_y))
+            except Exception:
+                return
 
         # Draw the outline if specified
         if outline_thickness > 0 and outline_color is not None:
-            pygame.draw.polygon(
-                self._screen, outline_color.rgb_tuple(), pg_points, outline_thickness
-            )
+            try:
+                pygame.draw.polygon(
+                    self._screen, outline_color.rgb_tuple(), pg_points, outline_thickness
+                )
+            except Exception:
+                pass
 
     def draw_image(
             self,
@@ -757,7 +787,7 @@ class Window:
         px, py = self._iud_to_pg(x, y)
 
         # Get origin position and invert y for anchor calculations
-        ox, oy = origin
+        ox, oy = origin.value
         oy *= -1
 
         # Base surface
@@ -833,7 +863,7 @@ class Window:
         px, py = self._iud_to_pg(x, y)
 
         # Get origin position and invert y position
-        ox, oy = origin
+        ox, oy = origin.value
         oy *= -1
 
         # Anchor center
