@@ -28,10 +28,10 @@ class V:
         return (self.x * self.x + self.y * self.y) ** 0.5
 
     def normalized(self):
-        l = self.length()
-        if l == 0:
+        length = self.length()
+        if length == 0:
             return V(0, 0)
-        return self / l
+        return self / length
 
     def dot_to(self, other: "V"):
         return self.x * other.x + self.y * other.y
@@ -52,7 +52,7 @@ class V:
         return ((self.x - other.x) ** 2 + (self.y - other.y) ** 2) ** 0.5
 
     def to_tuple(self):
-        return (self.x, self.y)
+        return self.x, self.y
 
     @staticmethod
     def distance(a: "V", b: "V"):
@@ -212,10 +212,10 @@ class Color:
         self.a = max(0, min(255, int(a)))
 
     def to_tuple(self):
-        return (self.r, self.g, self.b, self.a)
+        return self.r, self.g, self.b, self.a
 
     def rgb_tuple(self):
-        return (self.r, self.g, self.b)
+        return self.r, self.g, self.b
 
     def mix(self, other: "Color", factor: float = 0.5):
         factor = max(0.0, min(1.0, factor))
@@ -316,12 +316,12 @@ class Resizable(Enum):
 
 class Window:
     def __init__(
-        self,
-        width: int = 800,
-        height: int = 600,
-        title: str = "PGIUD Window",
-        resizable: Resizable = Resizable.NONE,
-        origin: Origin = Origin.BOTTOMLEFT,
+            self,
+            width: int = 800,
+            height: int = 600,
+            title: str = "PGIUD Window",
+            resizable: Resizable = Resizable.NONE,
+            origin: Origin = Origin.BOTTOMLEFT,
     ):
         pygame.init()
         try:
@@ -403,7 +403,7 @@ class Window:
         px = cx + (ox * (self.width // 2))
         py = cy - (oy * (self.height // 2))
         # Convert to IUD coordinates and return
-        return self._pg_to_iud(px, py)
+        return V(*self._pg_to_iud(px, py))
 
     @property
     def screen_center_x(self):
@@ -533,12 +533,12 @@ class Window:
         self._screen.fill(color.rgb_tuple() if color.a == 255 else color.to_tuple())
 
     def fill_rect(
-        self,
-        a: V,
-        b: V,
-        color: "Color",
-        outline_thickness: int = 0,
-        outline_color: "Color" = None,
+            self,
+            a: V,
+            b: V,
+            color: "Color",
+            outline_thickness: int = 0,
+            outline_color: "Color" = None,
     ):
         """Draw a filled rectangle from a to b in IUD coordinates."""
         outline_thickness = int(outline_thickness)
@@ -574,17 +574,17 @@ class Window:
             pygame.draw.rect(self._screen, col, rect, outline_thickness)
 
     def fill_rounded_rect(
-        self,
-        a: V,
-        b: V,
-        color: Color,
-        outline_thickness: int = 0,
-        outline_color: Color = None,
-        topleft_roundness: float = 0.0,
-        topright_roundness: float = 0.0,
-        bottomleft_roundness: float = 0.0,
-        bottomright_roundness: float = 0.0,
-        steps: int = 10,
+            self,
+            a: V,
+            b: V,
+            color: Color,
+            outline_thickness: int = 0,
+            outline_color: Color = None,
+            topleft_roundness: float = 0.0,
+            topright_roundness: float = 0.0,
+            bottomleft_roundness: float = 0.0,
+            bottomright_roundness: float = 0.0,
+            steps: int = 10,
     ):
         """Draw a filled rounded rectangle with optional outline."""
         ax, ay = a.to_tuple()
@@ -691,11 +691,11 @@ class Window:
             self._screen.blit(temp, (min_x, min_y))
 
     def fill_polygon(
-        self,
-        points: list[V],
-        color: "Color",
-        outline_thickness: int = 0,
-        outline_color: "Color" = None,
+            self,
+            points: list[V],
+            color: "Color",
+            outline_thickness: int = 0,
+            outline_color: "Color" = None,
     ):
         """Draw a filled polygon. Points should be provided as separate x and y coordinate lists."""
         # Convert points to pygame cordinates
@@ -733,15 +733,15 @@ class Window:
             )
 
     def draw_image(
-        self,
-        image: "Image",
-        pos: V,
-        origin: Origin = Origin.BOTTOMLEFT,
-        filter: "Color" = Color(255, 255, 255, 255),
-        scalex: float = 1.0,
-        scaley: float = 1.0,
-        rotation: int = 0,
-        antialiasing: bool = True,
+            self,
+            image: "Image",
+            pos: V,
+            origin: Origin = Origin.BOTTOMLEFT,
+            image_filter: "Color" = Color(255, 255, 255, 255),
+            scalex: float = 1.0,
+            scaley: float = 1.0,
+            rotation: int = 0,
+            antialiasing: bool = True,
     ):
         """Draw an image at (x, y) in IUD coordinates.
 
@@ -789,11 +789,11 @@ class Window:
             )  # Negative for clockwise rotation
 
         # Color filter / tint (multiply)
-        if filter is not None:
+        if image_filter is not None:
             try:
                 surf = surf.copy()
                 tint = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-                tint.fill(filter.to_tuple())
+                tint.fill(image_filter.to_tuple())
                 surf.blit(tint, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
             except Exception:
                 pass
@@ -809,12 +809,12 @@ class Window:
         self._screen.blit(surf, (px, py))
 
     def draw_text(
-        self,
-        text: str,
-        pos: V,
-        font: "Font",
-        color: "Color",
-        origin: Origin = Origin.BOTTOMLEFT,
+            self,
+            text: str,
+            pos: V,
+            font: "Font",
+            color: "Color",
+            origin: Origin = Origin.BOTTOMLEFT,
     ):
         """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor."""
         x, y = pos.to_tuple()

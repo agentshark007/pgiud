@@ -46,7 +46,7 @@ win.draw_image(
     0,
     0,
     origin=Origin.CENTER,
-    filter=Color(255, 0, 0, 128),
+    image_filter=Color(255, 0, 0, 128),
     scalex=1.5,
     scaley=None,
     antialiasing=True,
@@ -56,7 +56,7 @@ win.draw_image(
 - Draw an image at bottom-left with no tint and non-uniform scaling:
 
 ```python
-win.draw_image(img, -100, -50, origin=Origin.BOTTOMLEFT, filter=None, scalex=2.0, scaley=0.5)
+win.draw_image(img, -100, -50, origin=Origin.BOTTOMLEFT, image_filter=None, scalex=2.0, scaley=0.5)
 ```
 
 - Render semi-transparent text at the top of the screen:
@@ -196,7 +196,7 @@ win.draw_image(
     0,
     0,
     origin=Origin.CENTER,
-    filter=Color(255, 0, 0, 128),
+    image_filter=Color(255, 0, 0, 128),
     scalex=1.5,
     scaley=None,
     antialiasing=True,
