@@ -4,6 +4,61 @@ from enum import Enum
 import pygame
 
 
+class V:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other: "V"):
+        return V(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other: "V"):
+        return V(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, scalar):
+        return V(self.x * scalar, self.y * scalar)
+
+    def __truediv__(self, scalar):
+        return V(self.x / scalar, self.y / scalar)
+
+    def __rmul__(self, scalar):
+        return self.__mul__(scalar)
+
+    def length(self):
+        return (self.x * self.x + self.y * self.y) ** 0.5
+
+    def normalized(self):
+        l = self.length()
+        if l == 0:
+            return V(0, 0)
+        return self / l
+
+    def dot_to(self, other: "V"):
+        return self.x * other.x + self.y * other.y
+
+    @staticmethod
+    def dot(a: "V", b: "V"):
+        return a.dot_to(b)
+
+    def __eq__(self, other: object):
+        if not isinstance(other, V):
+            return False
+        return self.x == other.x and self.y == other.y
+
+    def __repr__(self):
+        return f"V({self.x}, {self.y})"
+
+    def distance_to(self, other: "V"):
+        return ((self.x - other.x) ** 2 + (self.y - other.y) ** 2) ** 0.5
+
+    def to_tuple(self):
+        return (self.x, self.y)
+
+    @staticmethod
+    def distance(a: "V", b: "V"):
+        return a.distance_to(b)
+
+
 class Key(Enum):
     # Letters
     A = pygame.K_a
@@ -240,15 +295,15 @@ class Sound:
 
 
 class Origin(Enum):
-    CENTER = "center"
-    TOP = "top"
-    BOTTOM = "bottom"
-    LEFT = "left"
-    RIGHT = "right"
-    TOPLEFT = "topleft"
-    TOPRIGHT = "topright"
-    BOTTOMLEFT = "bottomleft"
-    BOTTOMRIGHT = "bottomright"
+    CENTER = (0, 0)
+    TOP = (0, 1)
+    BOTTOM = (0, -1)
+    LEFT = (-1, 0)
+    RIGHT = (1, 0)
+    TOPLEFT = (-1, 1)
+    TOPRIGHT = (1, 1)
+    BOTTOMLEFT = (-1, -1)
+    BOTTOMRIGHT = (1, -1)
 
 
 class Resizable(Enum):
@@ -314,12 +369,8 @@ class Window:
         self._height = value
 
     @property
-    def mousex(self):
-        return self._mousex
-
-    @property
-    def mousey(self):
-        return self._mousey
+    def mouse_pos(self):
+        return V(self._mousex, self._mousey)
 
     @property
     def mousedownprimary(self):
@@ -341,29 +392,6 @@ class Window:
         pressed = pygame.key.get_pressed()
         return bool(pressed[key.value])
 
-    def _get_origin_position(self, origin: Origin):
-        if origin == Origin.CENTER:
-            return 0, 0
-        elif origin == Origin.TOP:
-            return 0, 1
-        elif origin == Origin.BOTTOM:
-            return 0, -1
-        elif origin == Origin.LEFT:
-            return -1, 0
-        elif origin == Origin.RIGHT:
-            return 1, 0
-        elif origin == Origin.TOPLEFT:
-            return -1, 1
-        elif origin == Origin.TOPRIGHT:
-            return 1, 1
-        elif origin == Origin.BOTTOMLEFT:
-            return -1, -1
-        elif origin == Origin.BOTTOMRIGHT:
-            return 1, -1
-        else:
-            # Defensive default
-            return 0, 0
-
     def screen_position(self, origin: Origin):
         # Return the IUD coordinates that correspond to the given `origin`
 
@@ -371,7 +399,7 @@ class Window:
         cx, cy = self._width // 2, self._height // 2
 
         # Find the pygame position of the given origin
-        ox, oy = self._get_origin_position(origin)
+        ox, oy = origin
         px = cx + (ox * (self.width // 2))
         py = cy - (oy * (self.height // 2))
         # Convert to IUD coordinates and return
@@ -403,7 +431,7 @@ class Window:
 
     def _pg_to_iud(self, x: int, y: int):
         # Convert pygame (top-left origin) to IUD (custom origin)
-        ox, oy = self._get_origin_position(self._origin)
+        ox, oy = self._origin
         cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
         cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
         new_x = x - cx
@@ -412,7 +440,7 @@ class Window:
 
     def _iud_to_pg(self, x: int, y: int):
         # Convert IUD (custom origin) to pygame (top-left origin)
-        ox, oy = self._get_origin_position(self._origin)
+        ox, oy = self._origin
         cx = self.width // 2 if ox == 0 else (0 if ox == -1 else self.width)
         cy = self.height // 2 if oy == 0 else (0 if oy == -1 else self.height)
         new_x = x + cx
@@ -506,16 +534,17 @@ class Window:
 
     def fill_rect(
         self,
-        ax: int,
-        ay: int,
-        bx: int,
-        by: int,
+        a: V,
+        b: V,
         color: "Color",
         outline_thickness: int = 0,
         outline_color: "Color" = None,
     ):
-        """Draw a filled rectangle from (ax, ay) to (bx, by) in IUD coordinates."""
+        """Draw a filled rectangle from a to b in IUD coordinates."""
         outline_thickness = int(outline_thickness)
+
+        ax, ay = a.to_tuple()
+        bx, by = b.to_tuple()
 
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
@@ -546,12 +575,10 @@ class Window:
 
     def fill_rounded_rect(
         self,
-        x1,
-        y1,
-        x2,
-        y2,
+        a: V,
+        b: V,
         color: Color,
-        outline_thickness=0,
+        outline_thickness: int = 0,
         outline_color: Color = None,
         topleft_roundness: float = 0.0,
         topright_roundness: float = 0.0,
@@ -560,9 +587,11 @@ class Window:
         steps: int = 10,
     ):
         """Draw a filled rounded rectangle with optional outline."""
+        ax, ay = a.to_tuple()
+        bx, by = b.to_tuple()
 
-        left, right = min(x1, x2), max(x1, x2)
-        bottom, top = min(y1, y2), max(y1, y2)
+        left, right = min(ax, bx), max(ax, bx)
+        bottom, top = min(ay, by), max(ay, by)
         w = right - left
         h = top - bottom
 
@@ -638,10 +667,11 @@ class Window:
 
         self.fill_polygon(xlist, ylist, color, outline_thickness, outline_color)
 
-    def draw_line(
-        self, ax: int, ay: int, bx: int, by: int, color: "Color", width: int = 1
-    ):
+    def draw_line(self, a: V, b: V, color: "Color", width: int = 1):
         """Draw a line from (ax, ay) to (bx, by) in IUD coordinates."""
+        ax, ay = a.to_tuple()
+        bx, by = b.to_tuple()
+
         ax, ay = self._iud_to_pg(ax, ay)
         bx, by = self._iud_to_pg(bx, by)
         if color.a == 255:
@@ -655,24 +685,21 @@ class Window:
             tw = max(1, max_x - min_x)
             th = max(1, max_y - min_y)
             temp = pygame.Surface((tw, th), pygame.SRCALPHA)
-            sx1, sy1 = ax - min_x, ay - min_y
-            sx2, sy2 = bx - min_x, by - min_y
-            pygame.draw.line(temp, color.to_tuple(), (sx1, sy1), (sx2, sy2), width)
+            sax, say = ax - min_x, ay - min_y
+            sbx, sby = bx - min_x, by - min_y
+            pygame.draw.line(temp, color.to_tuple(), (sax, say), (sbx, sby), width)
             self._screen.blit(temp, (min_x, min_y))
 
     def fill_polygon(
         self,
-        xlist: list,
-        ylist: list,
+        points: list[V],
         color: "Color",
-        outline_thickness=0,
-        outline_color=None,
+        outline_thickness: int = 0,
+        outline_color: "Color" = None,
     ):
         """Draw a filled polygon. Points should be provided as separate x and y coordinate lists."""
-        # Combine xlist and ylist into points
-        if len(xlist) != len(ylist):
-            raise ValueError("xlist and ylist must have the same length")
-        pg_points = [self._iud_to_pg(x, y) for x, y in zip(xlist, ylist)]
+        # Convert points to pygame cordinates
+        pg_points = [self._iud_to_pg(x, y) for x, y in points]
 
         if color.a == 255:
             # Draw the filled polygon directly
@@ -708,8 +735,7 @@ class Window:
     def draw_image(
         self,
         image: "Image",
-        x: int,
-        y: int,
+        pos: V,
         origin: Origin = Origin.BOTTOMLEFT,
         filter: "Color" = Color(255, 255, 255, 255),
         scalex: float = 1.0,
@@ -725,11 +751,13 @@ class Window:
           - rotation: rotation angle in degrees (clockwise)
           - antialiasing: whether to use smooth scaling when available
         """
+        x, y = pos.to_tuple()
+
         # Get pygame position
         px, py = self._iud_to_pg(x, y)
 
         # Get origin position and invert y for anchor calculations
-        ox, oy = self._get_origin_position(origin)
+        ox, oy = origin
         oy *= -1
 
         # Base surface
@@ -783,13 +811,14 @@ class Window:
     def draw_text(
         self,
         text: str,
-        x: int,
-        y: int,
+        pos: V,
         font: "Font",
         color: "Color",
         origin: Origin = Origin.BOTTOMLEFT,
     ):
         """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor."""
+        x, y = pos.to_tuple()
+
         surf = font.font.render(text, True, color.rgb_tuple())
         # Ensure the surface supports per-pixel alpha so per-surface alpha works
         try:
@@ -804,7 +833,7 @@ class Window:
         px, py = self._iud_to_pg(x, y)
 
         # Get origin position and invert y position
-        ox, oy = self._get_origin_position(origin)
+        ox, oy = origin
         oy *= -1
 
         # Anchor center
