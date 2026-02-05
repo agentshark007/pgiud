@@ -1,4 +1,2 @@
-python recompile.py
-autopep8 --in-place pgiud.py
-isort pgiud.py
+python recompile.py pgiud.py
 black pgiud.py
