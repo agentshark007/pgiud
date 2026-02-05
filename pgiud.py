@@ -2,9 +2,23 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import Tuple
+from typing import Iterable, Optional, Tuple
 
 import pygame
+
+__version__ = "1.1.0"
+__all__ = [
+    "V",
+    "Key",
+    "Font",
+    "Color",
+    "Image",
+    "Sound",
+    "Origin",
+    "Resizable",
+    "Window",
+    "__version__",
+]
 
 
 class V:
@@ -220,6 +234,19 @@ class Color:
         b = int(round(self.b * (1 - factor) + other.b * factor))
         a = int(round(self.a * (1 - factor) + other.a * factor))
         return Color(r, g, b, a)
+
+    def __repr__(self) -> str:
+        return f"Color({self.r}, {self.g}, {self.b}, {self.a})"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Color):
+            return False
+        return (
+            self.r == other.r
+            and self.g == other.g
+            and (self.b == other.b)
+            and (self.a == other.a)
+        )
 
 
 class Image:
@@ -656,13 +683,13 @@ class Window:
 
     def fill_polygon(
         self,
-        points: list[V],
+        points: Iterable[Tuple[float, float]],
         color: "Color",
         outline_thickness: int = 0,
         outline_color: "Color" = None,
     ):
         """Draw a filled polygon. Points should be an iterable of (x, y) pairs."""
-        pg_points = [self._iud_to_pg(x, y) for x, y in points]
+        pg_points = [self._iud_to_pg(int(round(x)), int(round(y))) for x, y in points]
         if color.a == 255:
             try:
                 pygame.draw.polygon(self._screen, color.rgb_tuple(), pg_points)
@@ -704,7 +731,7 @@ class Window:
         image: "Image",
         pos: V,
         origin: Origin = Origin.BOTTOMLEFT,
-        image_filter: "Color" = Color(255, 255, 255, 255),
+        image_filter: Optional["Color"] = None,
         scale_x: float = 1.0,
         scale_y: float = 1.0,
         rotation: int = 0,
