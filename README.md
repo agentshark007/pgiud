@@ -1,19 +1,15 @@
-# PGIUD Python Graphics Engine (v1.1)
+# PGIUD Python Graphics Engine (v1.2)
 
 PGIUD (PyGame Initialize Update Draw) is a Pythonic, class-based 2D graphics/game engine built on top of PyGame. It provides a simple, structured API for rapid prototyping, teaching, and hobby projects.
 
-This README has been updated for version 1.1.0 — see the changelog below for highlights and migration notes.
+This README has been updated for version 1.2 — see the changelog below for highlights and migration notes.
 
 ---
 
-## Highlights in v1.1.0
+## Highlights in v1.2
 
-- Improved image drawing: scaling, rotation, and optional color tinting (filter) supported via `Window.draw_image`.
-- Added rounded-rectangle drawing helper: `Window.fill_rounded_rect`.
-- Coordinate system and origin handling expanded via the `Origin` enum (multiple anchors supported).
-- Resizable window modes: `Resizable` enum (none, width, height, both, aspect) with proper resize handling.
-- Better alpha handling across drawing APIs and non-fatal fallbacks for missing resources (images/sounds/fonts).
-- Misc: small API additions and helpers (e.g. `V` vector class, `Font.set_size` / `Font.new_size`, `Sound` safe handling).
+- Overhauled the rounded rectangle for better geometry
+- Added text word wrapping and multiline support
 
 ---
 
@@ -42,7 +38,7 @@ pip install pgiud
 
 ---
 
-## Quick Start (corrected for v1.1 API)
+## Quick Start (corrected for v1.2 API)
 
 Create a window by subclassing `Window` and overriding `initialize`, `update`, and `draw`.
 Use the `V` helper for 2D positions.
@@ -66,7 +62,7 @@ class MyWindow(Window):
         self.draw_text("Hello, PGIUD!", V(0, 0), self.font, Color(255, 255, 255))
 
 if __name__ == '__main__':
-    MyWindow(width=800, height=600, title='PGIUD v1.1 Demo').start()
+    MyWindow(width=800, height=600, title='PGIUD v1.2 Demo').start()
 ```
 
 Notes:
@@ -75,7 +71,7 @@ Notes:
 
 ---
 
-## Changelog (v1.1.0)
+## Changelog (v1.2)
 
 - Added: image tinting/filter, scaling and rotation when drawing images.
 - Added: `Window.fill_rounded_rect` for rounded corner rectangles.
