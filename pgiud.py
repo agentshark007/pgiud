@@ -603,57 +603,38 @@ class Window:
         tr = int(max(0, min(max_radius, top_right_roundness)))
         bl = int(max(0, min(max_radius, bottom_left_roundness)))
         br = int(max(0, min(max_radius, bottom_right_roundness)))
+
+        def arc(cx, cy, r, start_angle, end_angle):
+            pts = []
+            for i in range(steps + 1):
+                t = i / steps
+                theta = start_angle + (end_angle - start_angle) * t
+                pts.append((cx + r * math.cos(theta), cy + r * math.sin(theta)))
+            return pts
+
         points = []
         if tl > 0:
-            cx, cy = (left + tl, top - tl)
-            arc_points = []
-            for i in range(steps + 1):
-                theta = math.pi / 2 + math.pi / 2 * (i / steps)
-                arc_points.append(
-                    (cx + tl * math.cos(theta), cy + tl * math.sin(theta))
-                )
-            points.extend(reversed(arc_points))
+            points.append((left + tl, top))
         else:
             points.append((left, top))
-        points.append((right - tr, top))
         if tr > 0:
-            cx, cy = (right - tr, top - tr)
-            arc_points = []
-            for i in range(steps + 1):
-                theta = 0 + math.pi / 2 * (i / steps)
-                arc_points.append(
-                    (cx + tr * math.cos(theta), cy + tr * math.sin(theta))
-                )
-            points.extend(reversed(arc_points[1:]))
+            points.append((right - tr, top))
+            points.extend(arc(right - tr, top - tr, tr, math.pi / 2, 0)[1:])
         else:
             points.append((right, top))
         if br > 0:
-            cx, cy = (right - br, bottom + br)
-            arc_points = []
-            for i in range(steps + 1):
-                theta = math.pi / 2 + math.pi + math.pi / 2 * (i / steps)
-                arc_points.append(
-                    (cx + br * math.cos(theta), cy + br * math.sin(theta))
-                )
-            points.extend(reversed(arc_points))
+            points.append((right, bottom + br))
+            points.extend(arc(right - br, bottom + br, br, 0, -math.pi / 2)[1:])
         else:
             points.append((right, bottom))
         if bl > 0:
-            cx, cy = (left + bl, bottom + bl)
-            arc_points = []
-            for i in range(steps + 1):
-                theta = math.pi + math.pi / 2 * (i / steps)
-                arc_points.append(
-                    (cx + bl * math.cos(theta), cy + bl * math.sin(theta))
-                )
-            points.extend(reversed(arc_points))
+            points.append((left + bl, bottom))
+            points.extend(arc(left + bl, bottom + bl, bl, -math.pi / 2, -math.pi)[1:])
         else:
             points.append((left, bottom))
-        x_list = [p[0] for p in points]
-        y_list = [p[1] for p in points]
-        x_list = x_list[:-1]
-        y_list = y_list[:-1]
-        points = list(zip(x_list, y_list))
+        if tl > 0:
+            points.append((left, top - tl))
+            points.extend(arc(left + tl, top - tl, tl, math.pi, math.pi / 2)[1:])
         if len(points) < 3:
             return
         self.fill_polygon(points, color, outline_thickness, outline_color)
