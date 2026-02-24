@@ -707,6 +707,35 @@ class Window:
             except Exception:
                 pass
 
+    def fill_circle(
+        self,
+        center: V,
+        radius: float,
+        color: "Color",
+        outline_thickness: int = 0,
+        outline_color: "Color" = None,
+    ):
+        """Draw a filled circle at center with the given radius in IUD coordinates."""
+        cx, cy = center.to_tuple()
+        px, py = self._iud_to_pg(int(cx), int(cy))
+        r = max(0, int(round(radius)))
+        if r <= 0:
+            return
+        if color.a == 255:
+            pygame.draw.circle(self._screen, color.rgb_tuple(), (px, py), r)
+        else:
+            diameter = r * 2
+            temp = pygame.Surface((diameter, diameter), pygame.SRCALPHA)
+            pygame.draw.circle(temp, color.to_tuple(), (r, r), r)
+            self._screen.blit(temp, (px - r, py - r))
+        if outline_thickness > 0 and outline_color is not None:
+            col = (
+                outline_color.rgb_tuple()
+                if outline_color.a == 255
+                else outline_color.to_tuple()
+            )
+            pygame.draw.circle(self._screen, col, (px, py), r, outline_thickness)
+
     def draw_image(
         self,
         image: "Image",
@@ -839,7 +868,6 @@ class Window:
         to the last visible line when truncated.
         """
         x, y = pos.to_tuple()
-        # Build wrapped lines
         lines = []
         if wrap_distance is not None and wrap_distance > 0:
             paragraphs = text.split("\n")
@@ -887,14 +915,12 @@ class Window:
             lines = text.split("\n")
         if not lines:
             return
-        # Cap lines
         truncated = False
         if max_lines is not None and len(lines) > max_lines:
             lines = lines[:max_lines]
             truncated = True
         if truncated and max_line_ending is not None and lines:
             lines[-1] = lines[-1] + max_line_ending
-        # Render each line surface
         rendered = []
         default_h = 0
         for ln in lines:
@@ -913,7 +939,6 @@ class Window:
             if h > default_h:
                 default_h = h
         step = line_height if line_height is not None else default_h
-        # Draw each line: only Y shifts, X and origin stay the same per line
         for i, (surf, w, h) in enumerate(rendered):
             if anchor_first_line:
                 line_y = y - i * step

@@ -9,6 +9,8 @@ This README has been updated for version 1.3 — see the changelog below for cha
 ## Changes in v1.3
 
 - Fixed word wrapping and added line cap and ending.
+- Added circle drawing.
+- Overhauled formatter.
 
 ---
 

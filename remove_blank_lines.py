@@ -5,14 +5,10 @@ def remove_blank_lines(input_file):
     try:
         with open(input_file, "r") as f:
             lines = f.readlines()
-
-        # Filter out blank lines
         non_blank_lines = [line for line in lines if line.strip() != ""]
-
         with open(input_file, "w") as f:
             f.writelines(non_blank_lines)
         print(f"Blank lines removed from {input_file}")
-
     except FileNotFoundError:
         print(f"Error: The file {input_file} does not exist.")
     except Exception as e:

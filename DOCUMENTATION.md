@@ -137,6 +137,7 @@ Other Methods:
 - `clear(color: Color)` — Fill the window with a color
 - `fill_rect(ax, ay, bx, by, color, outline_thickness=0, outline_color=None)` — Filled rectangle
 - `draw_line(ax, ay, bx, by, color, width=1)` — Line
+- `fill_circle(center, radius, color, outline_thickness=0, outline_color=None)` — Filled circle
 - `fill_polygon(points, color)` — Filled polygon
 - `draw_image(image: Image, x: int, y: int, origin: Origin = Origin.BOTTOMLEFT, filter: Color = None, scalex: float = 1.0, scaley: float = None, antialiasing: bool = True)` — Draw an image with optional tint and scaling
 - `draw_text(text, x, y, font: Font, color: Color, origin: Origin = Origin.BOTTOMLEFT)` — Text
