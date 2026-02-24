@@ -842,10 +842,8 @@ class Window:
         for i, (surf, w, h) in enumerate(rendered):
             line_y = block_top_y - i * default_h
             px, py = self._iud_to_pg(int(x), int(line_y))
-            oxv, oyv = origin.value
-            oyv *= -1
+            oxv = origin.value[0]
             px -= w // 2 + oxv * w // 2
-            py -= h // 2 + oyv * h // 2
             if color.a != 255:
                 try:
                     surf.set_alpha(color.a)
