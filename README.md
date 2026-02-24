@@ -11,6 +11,8 @@ This README has been updated for version 1.3 — see the changelog below for cha
 - Fixed word wrapping and added line cap and ending.
 - Added circle drawing.
 - Overhauled formatter.
+- Changed screen position accessing.
+- Added underscores to origin positions.
 
 ---
 

@@ -325,10 +325,10 @@ class Origin(Enum):
     BOTTOM = (0, -1)
     LEFT = (-1, 0)
     RIGHT = (1, 0)
-    TOPLEFT = (-1, 1)
-    TOPRIGHT = (1, 1)
-    BOTTOMLEFT = (-1, -1)
-    BOTTOMRIGHT = (1, -1)
+    TOP_LEFT = (-1, 1)
+    TOP_RIGHT = (1, 1)
+    BOTTOM_LEFT = (-1, -1)
+    BOTTOM_RIGHT = (1, -1)
 
 
 class Resizable(Enum):
@@ -347,7 +347,7 @@ class Window:
         height: int = 600,
         title: str = "PGIUD Window",
         resizable: Resizable = Resizable.NONE,
-        origin: Origin = Origin.BOTTOMLEFT,
+        origin: Origin = Origin.BOTTOM_LEFT,
     ):
         pygame.init()
         try:
@@ -421,28 +421,40 @@ class Window:
         return V(*self._pg_to_iud(px, py))
 
     @property
-    def screen_center_x(self):
-        return self.screen_position(Origin.CENTER).x
-
-    @property
-    def screen_center_y(self):
-        return self.screen_position(Origin.CENTER).y
+    def screen_center(self):
+        return self.screen_position(Origin.CENTER)
 
     @property
     def screen_top(self):
-        return self.screen_position(Origin.TOP).y
+        return self.screen_position(Origin.TOP)
 
     @property
     def screen_bottom(self):
-        return self.screen_position(Origin.BOTTOM).y
+        return self.screen_position(Origin.BOTTOM)
 
     @property
     def screen_left(self):
-        return self.screen_position(Origin.LEFT).x
+        return self.screen_position(Origin.LEFT)
 
     @property
     def screen_right(self):
-        return self.screen_position(Origin.RIGHT).x
+        return self.screen_position(Origin.RIGHT)
+
+    @property
+    def screen_top_left(self):
+        return self.screen_position(Origin.TOP_LEFT)
+
+    @property
+    def screen_top_right(self):
+        return self.screen_position(Origin.TOP_RIGHT)
+
+    @property
+    def screen_bottom_left(self):
+        return self.screen_position(Origin.BOTTOM_LEFT)
+
+    @property
+    def screen_bottom_right(self):
+        return self.screen_position(Origin.BOTTOM_RIGHT)
 
     def _pg_to_iud(self, x: int, y: int):
         ox, oy = self._origin.value
@@ -740,7 +752,7 @@ class Window:
         self,
         image: "Image",
         pos: V,
-        origin: Origin = Origin.BOTTOMLEFT,
+        origin: Origin = Origin.BOTTOM_LEFT,
         image_filter: Optional["Color"] = None,
         scale_x: float = 1.0,
         scale_y: float = 1.0,
@@ -796,7 +808,7 @@ class Window:
         pos: V,
         font: "Font",
         color: "Color",
-        origin: Origin = Origin.BOTTOMLEFT,
+        origin: Origin = Origin.BOTTOM_LEFT,
     ):
         """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor.
 
@@ -847,7 +859,7 @@ class Window:
         pos: V,
         font: "Font",
         color: "Color",
-        origin: Origin = Origin.BOTTOMLEFT,
+        origin: Origin = Origin.BOTTOM_LEFT,
         wrap_distance: Optional[int] = None,
         line_height: Optional[int] = None,
         anchor_first_line: bool = False,
@@ -920,7 +932,19 @@ class Window:
             lines = lines[:max_lines]
             truncated = True
         if truncated and max_line_ending is not None and lines:
-            lines[-1] = lines[-1] + max_line_ending
+            if wrap_distance is not None and wrap_distance > 0:
+                last = lines[-1]
+                while last:
+                    try:
+                        candidate_w = font.font.size(last + max_line_ending)[0]
+                    except Exception:
+                        candidate_w = 0
+                    if candidate_w <= wrap_distance:
+                        break
+                    last = last[:-1]
+                lines[-1] = last + max_line_ending
+            else:
+                lines[-1] = lines[-1] + max_line_ending
         rendered = []
         default_h = 0
         for ln in lines:

@@ -56,7 +56,7 @@ win.draw_image(
 - Draw an image at bottom-left with no tint and non-uniform scaling:
 
 ```python
-win.draw_image(img, -100, -50, origin=Origin.BOTTOMLEFT, image_filter=None, scale_x=2.0, scale_y=0.5)
+win.draw_image(img, -100, -50, origin=Origin.BOTTOM_LEFT, image_filter=None, scale_x=2.0, scale_y=0.5)
 ```
 
 - Render semi-transparent text at the top of the screen:
@@ -110,13 +110,14 @@ Window resizing modes: `NONE`, `WIDTH`, `HEIGHT`, `BOTH`, `ASPECT`.
 The main class. Subclass to create your app. Handles window creation, event loop, drawing, and input.
 
 Constructor:
+
 ```python
 Window(
     width: int = 800,
-    height: int = 600,
-    title: str = "PGIUD Window",
-    resizable: Resizable = Resizable.NONE,
-    origin: Origin = Origin.BOTTOMLEFT,
+height: int = 600,
+title: str = "PGIUD Window",
+resizable: Resizable = Resizable.NONE,
+origin: Origin = Origin.BOTTOM_LEFT,
 )
 ```
 
@@ -161,13 +162,13 @@ Signature:
 ```python
 draw_image(
     image: Image,
-    x: int,
-    y: int,
-    origin: Origin = Origin.BOTTOMLEFT,
-    filter: Color = None,
-    scalex: float = 1.0,
-    scaley: float = None,
-    antialiasing: bool = True,
+x: int,
+y: int,
+origin: Origin = Origin.BOTTOM_LEFT,
+filter: Color = None,
+scalex: float = 1.0,
+scaley: float = None,
+antialiasing: bool = True,
 )
 ```
 
