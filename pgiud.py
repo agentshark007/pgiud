@@ -1,10 +1,12 @@
 from __future__ import annotations
+
 import math
 from enum import Enum
 from typing import Iterable, Optional, Tuple
+
 import pygame
 
-__version__ = "1.2"
+__version__ = "1.3"
 __all__ = [
     "V",
     "Key",
@@ -766,15 +768,78 @@ class Window:
         font: "Font",
         color: "Color",
         origin: Origin = Origin.BOTTOMLEFT,
-        wrap_distance: Optional[int] = None,
     ):
         """Draw text at (x, y) in IUD coordinates. `origin` specifies the text anchor.
 
-        If `wrap_distance` is provided (positive integer, in pixels) the text will be
-        word-wrapped to fit within that pixel width. Newlines ("\\n") are accepted
-        as explicit line breaks.
+        Supports manual line breaks via \\n. Only Y changes between lines;
+        X and origin/anchor stay fixed per line.
         """
         x, y = pos.to_tuple()
+        lines = text.split("\n")
+        if not lines:
+            return
+        rendered = []
+        default_h = 0
+        for ln in lines:
+            render_text = ln if ln != "" else " "
+            surf = font.font.render(render_text, True, color.rgb_tuple())
+            try:
+                surf = surf.convert_alpha()
+            except Exception:
+                try:
+                    surf = surf.convert()
+                except Exception:
+                    pass
+            w = surf.get_width()
+            h = surf.get_height()
+            rendered.append((surf, w, h))
+            if h > default_h:
+                default_h = h
+        total_h = default_h * len(rendered)
+        oy_val = origin.value[1]
+        block_top_y = y + total_h // 2 - oy_val * total_h // 2
+        for i, (surf, w, h) in enumerate(rendered):
+            line_y = block_top_y - i * default_h
+            px, py = self._iud_to_pg(int(x), int(line_y))
+            oxv, oyv = origin.value
+            oyv *= -1
+            px -= w // 2 + oxv * w // 2
+            py -= h // 2 + oyv * h // 2
+            if color.a != 255:
+                try:
+                    surf.set_alpha(color.a)
+                except Exception:
+                    pass
+            self._screen.blit(surf, (px, py))
+
+    def draw_text_word_wrap(
+        self,
+        text: str,
+        pos: V,
+        font: "Font",
+        color: "Color",
+        origin: Origin = Origin.BOTTOMLEFT,
+        wrap_distance: Optional[int] = None,
+        line_height: Optional[int] = None,
+        anchor_first_line: bool = False,
+        max_lines: Optional[int] = None,
+        max_line_ending: Optional[str] = None,
+    ):
+        """Draw word-wrapped text at (x, y) in IUD coordinates.
+
+        Only Y changes between lines; X and origin/anchor stay fixed per line.
+
+        If `wrap_distance` is provided (positive integer, in pixels) the text will be
+        word-wrapped to fit within that pixel width. Newlines are accepted as
+        explicit line breaks.
+        If `line_height` is provided, it overrides the default font line height.
+        If `anchor_first_line` is True, pos anchors the first line and subsequent
+        lines extend downward. If False, pos and origin anchor the full text block.
+        If `max_lines` is set, output is capped and `max_line_ending` is appended
+        to the last visible line when truncated.
+        """
+        x, y = pos.to_tuple()
+        # Build wrapped lines
         lines = []
         if wrap_distance is not None and wrap_distance > 0:
             paragraphs = text.split("\n")
@@ -785,10 +850,7 @@ class Window:
                 words = para.split(" ")
                 cur = ""
                 for w in words:
-                    if cur == "":
-                        candidate = w
-                    else:
-                        candidate = cur + " " + w
+                    candidate = w if cur == "" else cur + " " + w
                     try:
                         cand_w = font.font.size(candidate)[0]
                     except Exception:
@@ -825,9 +887,16 @@ class Window:
             lines = text.split("\n")
         if not lines:
             return
+        # Cap lines
+        truncated = False
+        if max_lines is not None and len(lines) > max_lines:
+            lines = lines[:max_lines]
+            truncated = True
+        if truncated and max_line_ending is not None and lines:
+            lines[-1] = lines[-1] + max_line_ending
+        # Render each line surface
         rendered = []
-        max_w = 0
-        line_height = 0
+        default_h = 0
         for ln in lines:
             render_text = ln if ln != "" else " "
             surf = font.font.render(render_text, True, color.rgb_tuple())
@@ -841,24 +910,24 @@ class Window:
             w = surf.get_width()
             h = surf.get_height()
             rendered.append((surf, w, h))
-            if w > max_w:
-                max_w = w
-            if h > line_height:
-                line_height = h
-        total_h = line_height * len(rendered)
-        px, py = self._iud_to_pg(int(x), int(y))
-        ox, oy = origin.value
-        oy *= -1
-        px -= max_w // 2
-        py -= total_h // 2
-        px -= ox * max_w // 2
-        py -= oy * total_h // 2
+            if h > default_h:
+                default_h = h
+        step = line_height if line_height is not None else default_h
+        # Draw each line: only Y shifts, X and origin stay the same per line
         for i, (surf, w, h) in enumerate(rendered):
-            line_x = px + (max_w - w) // 2
-            line_y = py + i * line_height
+            if anchor_first_line:
+                line_y = y - i * step
+            else:
+                total_h = step * (len(rendered) - 1) + default_h
+                oy_val = origin.value[1]
+                block_top_y = y + total_h // 2 - oy_val * total_h // 2
+                line_y = block_top_y - i * step
+            px, py = self._iud_to_pg(int(x), int(line_y))
+            oxv = origin.value[0]
+            px -= w // 2 + oxv * w // 2
             if color.a != 255:
                 try:
                     surf.set_alpha(color.a)
                 except Exception:
                     pass
-            self._screen.blit(surf, (line_x, line_y))
+            self._screen.blit(surf, (px, py))
