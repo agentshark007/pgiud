@@ -6,7 +6,7 @@ from typing import Iterable, Optional, Tuple
 
 import pygame
 
-__version__ = "1.3"
+__version__ = "1.4"
 __all__ = [
     "V",
     "Key",

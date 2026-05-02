@@ -1,6 +1,6 @@
 # PGIUD Documentation
 
-Full API reference for PGIUD v1.3.
+Full API reference for PGIUD v1.4.
 
 ---
 
@@ -193,6 +193,9 @@ Window(
 - `width -> int` — Current window width. Readable and writable.
 - `height -> int` — Current window height. Readable and writable.
 - `mouse_pos -> V` — Current mouse position in IUD coordinates.
+- `mouse_scroll -> V` — Per-frame scroll delta as `V(x, y)`.
+- `mouse_scroll_x -> int | float` — Horizontal scroll delta for the current frame.
+- `mouse_scroll_y -> int | float` — Vertical scroll delta for the current frame.
 - `mouse_down_primary -> bool` — `True` while the left mouse button is held.
 - `mouse_down_middle -> bool` — `True` while the middle mouse button is held.
 - `mouse_down_secondary -> bool` — `True` while the right mouse button is held.
@@ -225,10 +228,14 @@ Return the IUD coordinate of the named screen edge/corner as a `V`:
 - `draw()` — Called every frame after `update()`. Use for all rendering.
 - `on_quit()` — Called when the window close event is received.
 - `on_resize(width: int, height: int)` — Called when the window is resized.
+- `on_scroll(dx: int, dy: int)` — Called when scroll input occurs during a frame. `dx` is horizontal scroll and `dy` is vertical scroll.
+- `reset_scroll()` — Clears the accumulated scroll deltas for the current frame.
 
 #### Input
 
 - `keydown(key: Key) -> bool` — Returns `True` if the given key is currently pressed.
+
+Scroll input is accumulated per frame and reset automatically at the start of the next frame. Use `reset_scroll()` if you want to clear it earlier.
 
 #### Screen
 
@@ -241,7 +248,7 @@ Return the IUD coordinate of the named screen edge/corner as a `V`:
 
 - `fill_rect(a: V, b: V, color: Color, outline_thickness: int = 0, outline_color: Color = None)` — Draws a filled axis-aligned rectangle from corner `a` to corner `b`. If `outline_thickness > 0` and `outline_color` is provided, an outline is drawn on top.
 
-- `fill_rounded_rect(a: V, b: V, color: Color, outline_thickness: int = 0, outline_color: Color = None, top_left_roundness: float = 0.0, top_right_roundness: float = 0.0, bottom_left_roundness: float = 0.0, bottom_right_roundness: float = 0.0, steps: int = 10)` — Draws a filled rectangle with independently rounded corners. `roundness` values specify the corner radius in pixels, clamped to half the shortest side. `steps` controls the arc smoothness.
+- `fill_rounded_rect(a: V, b: V, color: Color, outline_thickness: int = 0, outline_color: Color = None, top_left_roundness: float = 0.0, top_right_roundness: float = 0.0, bottom_left_roundness: float = 0.0, bottom_right_roundness: float = 0.0, steps: int = 10)` — Draws a filled rectangle with independently rounded corners. Corner radii are clamped to the range `0..min(width, height)/2` and converted to integers. `steps` controls arc smoothness and is clamped to at least `1`.
 
 - `draw_line(a: V, b: V, color: Color, width: int = 1)` — Draws a line from point `a` to point `b` with the given pixel width.
 
@@ -249,7 +256,7 @@ Return the IUD coordinate of the named screen edge/corner as a `V`:
 
 - `fill_circle(center: V, radius: float, color: Color, outline_thickness: int = 0, outline_color: Color = None)` — Draws a filled circle at `center` with the given `radius`. Optional outline drawn if `outline_thickness > 0` and `outline_color` is provided.
 
-- `draw_image(image: Image, pos: V, origin: Origin = Origin.BOTTOM_LEFT, image_filter: Color = None, scale_x: float = 1.0, scale_y: float = 1.0, rotation: int = 0, antialiasing: bool = True)` — Draws an image at `pos`. `origin` sets the anchor point on the image. `image_filter` tints the image via RGBA multiply blend (`None` = no tint). `scale_x` / `scale_y` scale the image (if `scale_y` is `None`, it matches `scale_x`). `rotation` rotates in degrees. `antialiasing` uses smooth scaling when available.
+- `draw_image(image: Image, pos: V, origin: Origin = Origin.BOTTOM_LEFT, image_filter: Color = None, scale_x: float = 1.0, scale_y: float = 1.0, rotation: int = 0, antialiasing: bool = True)` — Draws an image at `pos`. `origin` sets the anchor point on the image. `image_filter` tints the image via RGBA multiply blend (`None` = no tint). `scale_x` and `scale_y` scale the image independently; if `scale_y` is passed as `None`, it falls back to `scale_x`. `rotation` rotates in degrees. `antialiasing` uses smooth scaling when available.
 
 - `draw_text(text: str, pos: V, font: Font, color: Color, origin: Origin = Origin.BOTTOM_LEFT)` — Draws a string at `pos`. Supports `\n` for manual line breaks. `origin` anchors the text block.
 
@@ -257,5 +264,5 @@ Return the IUD coordinate of the named screen edge/corner as a `V`:
   - `wrap_distance` — Maximum line width in pixels. Words are broken to fit. `\n` in the text forces line breaks regardless.
   - `line_height` — Overrides the default font line height (in pixels) for spacing between lines.
   - `anchor_first_line` — If `True`, `pos` anchors the first line and subsequent lines extend downward. If `False`, `pos` and `origin` anchor the entire text block.
-  - `max_lines` — Caps the number of output lines.
-  - `max_line_ending` — String appended to the last visible line when truncated by `max_lines` (e.g. `"..."`). If `wrap_distance` is set, the last line is trimmed to fit.
+  - `max_lines` — Caps the number of output lines after wrapping.
+  - `max_line_ending` — String appended to the last visible line when truncated by `max_lines` (e.g. `"..."`). If `wrap_distance` is set, the final visible line is trimmed character-by-character until the ending fits.

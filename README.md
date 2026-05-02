@@ -1,19 +1,15 @@
-# PGIUD Python Graphics Engine (v1.3)
+# PGIUD Python Graphics Engine (v1.4)
 
 PGIUD (PyGame Initialize Update Draw) is a Pythonic, class-based 2D graphics/game engine built on top of PyGame. It provides a simple, structured API for rapid prototyping, teaching, and hobby projects.
 
-This README has been updated for version 1.3 — see the changelog below for changes.
+This README has been updated for version 1.4 — see the changelog below for changes.
 
 ---
 
-## Changes in v1.3
+## Changes in v1.4
 
-- Fixed word wrapping and added line cap and ending.
-- Added circle drawing.
-- Overhauled formatter.
-- Changed screen position accessing.
-- Added underscores to origin positions.
-- Overhauled documentation format.
+- Overhauled `format.sh` for better formatting.
+- Added scrolling detection to `Window`.
 
 ---
 
